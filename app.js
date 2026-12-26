@@ -1,0 +1,299 @@
+const pages=[
+ ['home','首页'],
+ ['about','关于我','About me','我喜欢把问题带到书里，再把书里的知识带回生活。','草坡上的背影',[
+ ['个人介绍','我在自学运动科学，也喜欢徒步。从化学、生物学一路读到解剖学和生理学，我想弄明白，人是怎样运动的。\n\n我希望成为一名健身教练。这里留给那些还在琢磨的问题，也留给学习以外的生活。'],
+ ['联系方式','<span class="contact-row"><span><small>QQ</small>2189905711</span><a id="qqCard" href="tencent://AddContact/?fromId=45&fromSubId=1&subcmd=all&uin=2189905711">添加我</a></span>\n\n<span class="contact-row"><span><small>邮箱</small>a_stupid_guy@qq.com</span><a id="mailContact" href="https://mail.qq.com/cgi-bin/qm_share?t=qm_mailme&amp;email=a_stupid_guy%40qq.com" target="_blank" rel="noopener noreferrer">联系我</a></span>']]],
+ ['thoughts','思考','Thoughts','有些问题，合上书以后才刚刚开始。','窗边的书与铅笔',[
+ ['随笔与想法','学完一门课，过几个月再回头看，许多细节已经模糊了。比如生物化学，我还能认出几条代谢途径，却很难凭记忆把每一步写出来。\n\n那些一时想不起来的知识，究竟留下了什么？我想看看，下次遇到一个具体的问题，自己能不能更快找到答案。'],
+ ['阅读','最近在读《运动生理学》。读到抗阻训练这一章，我在页边留下了一个问题。\n\n做哑铃弯举时，为什么同一只哑铃，抬到一半会格外吃力？要回答它，我还得去学一学力矩。']]],
+ ['experiences','经历','Experiences','有的路走了一天，有的路还在走。','从山上望向香港的海湾',[
+ ['我的经历','最早学编程，后来试着用 Blender 做模型。再后来，为了弄懂训练，我又翻开了高中化学课本。\n\n从一张空白的建模界面到一张人体解剖图，我一直想知道，眼前这个复杂的东西，到底是怎么构成的。'],
+ ['城市与旅行','香港 · 从安乐村到星光大道\n\n地图上，两地相距约 23 公里。沿着实际的路走下来，接近 40 公里，用了将近 10 个小时。一路穿过村庄、山地和街区，直到维多利亚港出现在眼前。']]],
+ ['movement','运动','Movement','在脚步和呼吸之间，重新认识身体。','红色跑道上的跑者',[
+ ['我的运动','我喜欢长距离步行。走得最远的一次，一天走了 65 公里，连休息在内大约 13 个小时。\n\n除了徒步，我也做力量训练。我喜欢练完之后那种整个人都清醒过来的感觉。'],
+ ['运动科学','最近在追的两个问题\n\n同样是弯举，改变肘关节角度，肌肉长度和哑铃的力臂会怎样变化？\n\n轻重量多次和大重量少次的训练，如果都接近力竭，肌肉会出现怎样的适应？']]],
+ ['music','音乐','Music','有些歌，前奏一响，就舍不得切掉。','转动的黑胶唱片',[
+ ['周杰伦','我喜欢听周杰伦的歌。\n\n有时候，最想重听的是第一句歌词之前的那几秒。钢琴刚弹出几个音，下一句怎么唱，心里就已经知道了。'],
+ ['Nujabes','在 Jazz Hip Hop 里，我尤其喜欢 Nujabes。\n\n先听见鼓点，接着是一小段旋律。一圈，又一圈。等耳朵跟上了节奏，才注意到藏在两拍之间的那些细小变化。']]]
+];
+const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),next=$('.scroll.down'),prev=$('.scroll.up');
+const ids=[[],['intro','contact'],['notes','books'],['story','travel'],['training','science'],['jay','nujabes']];
+const sequence=[];
+pages.forEach(([key,title,en,lead,alt,topics],i)=>{
+ nav.insertAdjacentHTML('beforeend','<a href="#'+key+'" aria-label="'+title+'"><span>'+title+'</span></a>');
+ if(!i)return;
+ const links=topics.map(([t],j)=>'<button aria-controls="'+ids[i][j]+'" aria-expanded="false"><span><em>'+t+'</em></span><b aria-hidden="true">＋</b></button>').join('');
+ const articles=topics.map(([t,body],j)=>{
+  sequence.push([i,j]);
+  return '<article id="'+ids[i][j]+'" aria-label="'+t+'" tabindex="0"><div><h3>'+t+'</h3>'+body.split('\n\n').map(p=>'<p>'+p+'</p>').join('')+'</div></article>'
+ }).join('');
+ main.insertAdjacentHTML('beforeend','<section id="'+key+'"><div class="copy"><small>'+en+'</small><h2>'+title+'</h2><p>'+lead+'</p><div class="links">'+links+'</div></div><figure></figure><div class="reader"><div class="track">'+articles+'</div></div></section>');
+ $('#'+key).querySelectorAll('button').forEach((b,j)=>b.onclick=()=>go(i,sub===j?-1:j));
+});
+// iPadOS can report a Mac user agent. A touch screen alone does not imply mobile.
+const useSystemMail = navigator.userAgentData?.mobile === true ||
+ /Android|iPhone|iPad|iPod|HarmonyOS|Windows Phone/i.test(navigator.userAgent) ||
+ (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if(useSystemMail){
+ const link = $('#mailContact');
+ const recipient = new URL(link.href).searchParams.get('email');
+ link.href = 'mailto:' + recipient;
+ link.removeAttribute('target');
+}
+if(matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+ $('#qqCard').href='mqqapi://card/show_pslcard?src_type=internal&version=1&uin=2189905711&card_type=person&source=qrcode'
+}
+const sections=[...main.children],last=pages.length-1;
+let index=0,sub=-1,lock=0,touch;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function spread(s,open,animate){
+ if(!animate||reduced.matches||!document.body.classList.contains('live')){
+  s.classList.toggle('expanded',open);return
+ }
+ // Interpolate the painted positions instead of reflowing text at each frame.
+ const nodes=[...s.querySelectorAll('.copy small,.copy h2,.copy>p,.links button span,.links button b,.links .rule')];
+ const before=nodes.map(el=>({box:el.getBoundingClientRect(),opacity:getComputedStyle(el).opacity}));
+ nodes.forEach(el=>el.getAnimations().filter(a=>a.id==='move').forEach(a=>a.cancel()));
+ s.classList.toggle('expanded',open);
+ const after=nodes.map(el=>el.getBoundingClientRect());
+ nodes.forEach((el,k)=>{
+  const a=before[k].box,b=after[k],lead=el.matches('p,small'),rule=el.matches('.rule');
+  if(!b.height)return;
+  const dx=a.height?a.left-b.left:0,dy=a.height?a.top-b.top:12;
+  const scale=rule?'scaleX('+a.width/b.width+')':'scale('+(a.height?a.height/b.height:1)+')';
+  const start={translate:dx+'px '+dy+'px',transform:scale,opacity:a.height?before[k].opacity:0};
+  const end={translate:'0px 0px',transform:'none',opacity:getComputedStyle(el).opacity};
+  if(el.matches('b')){delete start.transform;delete end.transform}
+  const frames=lead&&el.matches('p')?(open?[start,{...start,translate:dx+'px '+(dy-10)+'px',opacity:0},end]:[{...end,translate:'0px 14px',opacity:0},end]):[start,end];
+  el.animate(frames,{id:'move',duration:el.matches('p')?330:495,delay:!open&&el.matches('p')?135:0,fill:'backwards',easing:'cubic-bezier(.25,.72,.2,1)'});
+ })
+}
+document.querySelectorAll('.links button').forEach(b=>b.insertAdjacentHTML('beforeend','<i class="rule" aria-hidden="true"></i>'));
+// Keep mouse feedback separate from the span's layout animation.
+document.querySelectorAll('.links button').forEach(button=>{
+ const clear=()=>button.classList.remove('mouse-hover');
+ button.addEventListener('pointerenter',e=>{
+  if(e.pointerType==='mouse')button.classList.add('mouse-hover');
+ });
+ button.addEventListener('pointerleave',clear);
+ button.addEventListener('pointercancel',clear);
+ button.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')clear()});
+});
+const links=[...nav.children],count=pages.length;
+const offset=n=>Math.abs(n)>count/2?n-Math.sign(n)*count:n;
+// The rail and the pages use one continuous position, even on reversal.
+let position=0,target=0,frame=0;
+function resetOffscreenSpread(s){
+ // Keep a departing article visually intact until it has left the screen.
+ if(!s.classList.contains('expanded'))return;
+ s.classList.add('preparing');
+ for(const el of s.querySelectorAll('.copy *')){
+  for(const animation of el.getAnimations())if(animation.id==='move')animation.cancel();
+ }
+ s.classList.remove('expanded');
+ s.querySelectorAll('.links button').forEach(b=>b.setAttribute('aria-expanded','false'));
+ s.querySelectorAll('article').forEach(a=>a.inert=true);
+ void s.offsetWidth;
+ s.classList.remove('preparing');
+}
+function paintRail(){
+ sections.forEach((s,k)=>{
+  const d=k-position-count*Math.round((k-position)/count);
+  const transform='translate3d(0,'+(100*d)+'%,0)';
+  links[k].style.transform=s.style.transform=transform;
+  // Five visible slots. Keep the opposite link out of the keyboard tab order.
+  const slot=Math.abs(offset(k-index))<=2?0:-1;
+  if(links[k].tabIndex!==slot)links[k].tabIndex=slot;
+  s.classList.toggle('near',Math.abs(d)<1.45);
+  if(k!==index&&s.inert&&Math.abs(d)>=1)resetOffscreenSpread(s);
+ });
+}
+function rotatePages(from,to){
+ target+=offset(to-from);
+ cancelAnimationFrame(frame);
+ if(reduced.matches||!main.classList.contains('ready')){
+  position=target;frame=0;paintRail();return
+ }
+ const start=position,time=performance.now(),duration=frame?255:420;
+ function slide(now){
+  const x=Math.min(1,Math.max(0,(now-time)/duration));
+  position=start+(target-start)*(1-(1-x)**3);
+  paintRail();
+  frame=x<1?requestAnimationFrame(slide):0;
+ }
+ frame=requestAnimationFrame(slide);
+}
+function go(i,j=-1,push=true){
+ if(!pages[i])i=0;
+ if(!ids[i][j])j=-1;
+ const opened=j>=0,previous=index,priorSub=sub,wasReading=sub>=0;
+ const hash='#'+pages[i][0]+(opened?'/'+ids[i][j]:'');
+ if(push&&location.hash!==hash)history.pushState(null,'',hash);
+ if(main.dataset.set&&previous===i&&priorSub===j)return;
+ index=i;sub=j;
+ document.body.classList.toggle('reading',opened);
+ if(previous!==i||!main.dataset.set){rotatePages(previous,i);main.dataset.set='1'}
+ sections.forEach((s,k)=>{
+  s.inert=k!==i;
+  s.querySelector("figure").setAttribute("aria-hidden",String(k!==i||opened));
+  if(k===i)links[k].setAttribute('aria-current','page');else links[k].removeAttribute('aria-current');
+  if(!k)return;
+  // Hold the outgoing spread open until it has passed beyond the viewport.
+  if(k!==i)return;
+  const track=s.querySelector('.track');
+  if(opened){
+   if(previous!==i||!wasReading)track.getAnimations().forEach(a=>a.cancel());
+   const target='translateY('+(-100*j)+'%)';
+   if(previous!==i||!wasReading){
+    track.style.transition='none';track.style.transform=target;void track.offsetWidth;track.style.transition='';
+   }else track.style.transform=target;
+   track.children[j].scrollTop=0;
+  }
+  // Prepare offscreen layouts before the rail starts moving.
+  const incoming=previous!==i;
+  if(incoming)s.classList.add('preparing');
+  spread(s,opened,!incoming&&wasReading!==opened);
+  if(incoming){
+   void s.offsetWidth;
+   s.classList.remove('preparing');
+  }
+  s.querySelectorAll('.links button').forEach((b,n)=>{
+   b.setAttribute('aria-expanded',n===j);
+   track.children[n].inert=n!==j;
+  })
+ });
+ if(previous!==i&&!frame)paintRail();
+ const atEnd=i===last&&(!opened||j===ids[i].length-1);
+ prev.ariaLabel=opened?'上一篇':'上一页';next.ariaLabel=atEnd?'返回首页':opened?'下一篇':'下一页';
+ document.title=(opened?pages[i][5][j][0]+' · ':'')+pages[i][1]+' · Ease Space';
+ if(opened)sections[i].querySelector('article:not([inert])').focus({preventScroll:true});
+ else if(wasReading&&previous===i)sections[i].querySelectorAll('.links button')[priorSub]?.focus({preventScroll:true});
+ main.dispatchEvent(new Event('routechange'));
+}
+function route(){const [k,t]=location.hash.slice(1).split('/');const i=Math.max(0,pages.findIndex(p=>p[0]===k));go(i,ids[i].indexOf(t),false)}
+function step(dir){
+ if(sub<0){go((index+dir+count)%count);return}
+ const n=sequence.findIndex(([i,j])=>i===index&&j===sub)+dir;
+ if(sequence[n])go(...sequence[n]);else go(0);
+}
+history.scrollRestoration='manual';route();
+requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('live');main.classList.add('ready')}));
+window.onhashchange=route;
+reduced.addEventListener('change',()=>{
+ if(!reduced.matches)return;
+ cancelAnimationFrame(frame);frame=0;position=target;paintRail();
+});
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();go(pages.findIndex(p=>'#'+p[0]===a.hash))});
+
+prev.onclick=()=>step(-1);
+next.onclick=()=>step(1);
+function article(){return sub<0?null:sections[index].querySelector('article:not([inert])')}
+function canScroll(a,d){return a&&(d>0?a.scrollTop+a.clientHeight<a.scrollHeight-2:a.scrollTop>2)}
+// Let the browser handle native scrolling. Never carry momentum into another article.
+let wheelTail=0;
+window.addEventListener('wheel',e=>{
+ if(e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ const now=performance.now(),a=article(),d=e.deltaY;
+ if(canScroll(a,d)){
+  wheelTail=now+175;
+  if(!a.contains(e.target)){
+   e.preventDefault();
+   a.scrollTop+=d*(e.deltaMode===1?22:e.deltaMode===2?a.clientHeight:1)
+  }
+  return
+ }
+ e.preventDefault();
+ const coast=now<wheelTail;
+ if(!coast&&Math.abs(d)<2)return;
+ wheelTail=now+150;
+ if(coast||now<lock||Math.abs(d)<2)return;
+ step(Math.sign(d));lock=now+380
+},{passive:false});
+window.onkeydown=e=>{
+ if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+ if(e.key!=='Escape'&&window.getSelection()?.isCollapsed===false)return;
+ const current=article();
+ if(current&&current.scrollHeight>current.clientHeight+2&&current.contains(e.target)&&
+    (['Home','End'].includes(e.key)||canScroll(current,{ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key]||0)&&/^(ArrowDown|ArrowUp|PageDown|PageUp)$/.test(e.key)))return;
+ if(e.key==='Escape'&&sub>=0){go(index);return}
+ if(['Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?0:last);return}
+ const d={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];if(!d)return;
+ e.preventDefault();const a=article();
+ if(canScroll(a,d))a.scrollBy({top:d*a.clientHeight*.78,behavior:reduced.matches?'instant':'smooth'});else step(d)
+};
+window.ontouchstart=e=>{
+ const a=article(),t=e.touches[0];
+ touch=e.touches.length===1?{x:t.clientX,y:t.clientY,down:canScroll(a,1),up:canScroll(a,-1)}:null
+};
+window.ontouchcancel=()=>{touch=null};
+window.ontouchend=e=>{
+ const start=touch;touch=null;
+ if(!start||e.touches.length||window.getSelection()?.isCollapsed===false)return;
+ const t=e.changedTouches[0];if(!t)return;
+ const d=start.y-t.clientY;
+ if(Math.abs(d)>45&&Math.abs(d)>Math.abs(start.x-t.clientX)&&!(d>0?start.down:start.up))step(Math.sign(d));
+};
+// Keep each scene on its own page so the background travels with the text.
+if(!reduced.matches){
+
+ sections.forEach((section,i)=>{
+  const air=document.createElement('div');air.className='air';air.setAttribute('aria-hidden','true');
+  const total=[24,17,26,26,10,19][i];
+  for(let n=0;n<total;n++){
+   if(i===2&&(n%8===4||n===24))continue;
+   const dot=document.createElement('i');
+   dot.className=[n%5===0?'petal':n%4===0?'bokeh':'dust',n%3?'seed':'leaf',n%8?'mote':'plane',n<5?'bird':n<9?'mist':'sparkle','lane','note'][i];
+   const duration=[16,14,15,11,6,18][i]*(.82+Math.random()*.46);
+   dot.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;--n:'+n+';--size:'+(0.55+Math.random())+';--wind:'+(8+Math.random()*17)+'vw;animation-duration:'+duration+'s;animation-delay:-'+Math.random()*duration+'s';
+   if(dot.className==='note'){
+    dot.textContent=n%3?'♪':'♫';
+    dot.style.left=(4+(n*37)%92)+'%';
+    dot.style.top=(10+(n*23)%97)+'%';
+    dot.style.animationDelay=-(n*.618%1)*duration+'s';
+   }
+   if(dot.className==='plane'){
+    const k=n/8;
+    dot.style.cssText='left:'+[-5,25,53,69][k]+'%;top:'+[31,85,23,75][k]+'%;--size:'+[.85,1.08,.96,.68][k]+';animation-delay:-'+[5,12,8,3][k]+'s'
+   }
+   if(i===3&&n<9){
+    dot.style.cssText=n<5?
+     'left:'+([0,2,4,6,8][n])+'%;top:'+ [23,21,19,21.8,24][n]+'%;--size:'+ [.78,.94,1.1,.84,.66][n]+';--lag:-'+n*.33+'s':
+     'left:'+((n-5)*23-8)+'%;top:'+ [14,71,30,86][n-5]+'%;animation-delay:-'+n*4+'s'
+   }
+   air.append(dot)
+  }
+  section.append(air)
+ });
+ if(index===0){
+  const title=$('h1'),lines=[...title.children];
+  title.setAttribute('aria-label',title.textContent);
+  let delay=420;
+  lines.forEach(line=>{
+   const chars=[...line.textContent];line.replaceChildren();line.setAttribute('aria-hidden','true');
+   for(const char of chars){
+    const letter=document.createElement('i');letter.textContent=char;line.append(letter);
+    const duration=char==='，'?590:char==='。'?600:245;
+    letter.animate([{opacity:0},{opacity:1}],{duration:90,delay,fill:'backwards'});
+    letter.animate([{borderColor:'currentColor'},{borderColor:'transparent'}],{duration,delay,easing:'steps(2,end)'});
+    delay+=duration;
+   }
+  });
+  ['small','p','.start'].forEach((sel,i)=>$('#home '+sel).animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:740,delay:[0,delay-550,delay-270][i],easing:'ease-out',fill:'backwards'}))
+ }
+}
+
+// One introduction per browser profile, including direct visits to a chapter.
+(()=>{
+ const key='personal-space.navigation-seen';
+ try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch{}
+ const hint=document.createElement('div');
+ hint.className='scroll-hint';hint.setAttribute('role','status');
+ hint.textContent='滚动或滑动切换页面';document.body.append(hint);
+ const events=['click','wheel','touchmove','keydown'];
+ function dismiss(){
+  for(const name of events)window.removeEventListener(name,dismiss);
+  clearTimeout(timer);hint.classList.add('leaving');setTimeout(()=>hint.remove(),350)
+ }
+ const timer=setTimeout(dismiss,4800);
+ for(const name of events)window.addEventListener(name,dismiss,{passive:true})
+})();
