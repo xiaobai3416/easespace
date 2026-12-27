@@ -297,7 +297,7 @@ let recordArt;
 const jayCover=new Image();
 jayCover.onload=()=>{
  recordArt=null;
- if(index===5&&sub<0)draw(index)
+ if(index===5)draw(index)
 };
 jayCover.src='jay.webp';
 function vinyl(){
@@ -367,10 +367,10 @@ function draw(i){
 }
 const sizes=[];
 const clocks=scenes.map(()=>0);
-let orbit=0;
+let orbit=0,speed=1;
 let previous=-100,deadline=0,raf,interval=1000/60,slowFrames=0;
 function render(now){
- if(reduced.matches||sub>=0||document.hidden)return;
+ if(reduced.matches||document.hidden)return;
  if(frame)reset();
  if(now>=deadline-1){
   if(now-previous>26)slowFrames++;else slowFrames=Math.max(0,slowFrames-1);
@@ -379,20 +379,21 @@ function render(now){
   const dt=Math.min(.05,(now-previous)/1000);previous=now;
   const ease=1-Math.pow(.86,dt*30);
   ax+=(tx-ax)*ease;ay+=(ty-ay)*ease;
-  if(sub<0){
-   orbit+=dt;
-   clocks[index]+=dt;t=clocks[index];draw(index)
-  }
+  const quiet=sub>=0;
+  speed+=((quiet ? .32:1)-speed)*(1-Math.exp(-dt*7));
+  if(quiet&&speed<.38)interval=1000/24;
+  orbit+=dt*speed;
+  clocks[index]+=dt*speed;t=clocks[index];draw(index)
  }
  raf=requestAnimationFrame(render)
 }
 function init(){
  canvases.forEach((c,i)=>{sizes[i]=Math.min(940,Math.round(c.clientWidth*Math.min(devicePixelRatio,1.65)))});
- if(sub<0){t=clocks[index];draw(index)}
+ t=clocks[index];draw(index)
 }
 function restart(){
  cancelAnimationFrame(raf);
- if(document.hidden||reduced.matches||sub>=0)return;
+ if(document.hidden||reduced.matches)return;
  interval=1000/60;slowFrames=0;previous=performance.now();deadline=previous;raf=requestAnimationFrame(render)
 }
 function syncScene(){
@@ -402,7 +403,7 @@ function syncScene(){
   ax=ay=0;
  }
  reset();
- if(sub<0){t=clocks[index];draw(index)}
+ t=clocks[index];draw(index)
  restart();
 }
 init();owner=index;restart();

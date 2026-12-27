@@ -8,7 +8,7 @@ const pages=[
  ['阅读','最近在读《运动生理学》。读到抗阻训练这一章，我在页边留下了一个问题。\n\n做哑铃弯举时，为什么同一只哑铃，抬到一半会格外吃力？要回答它，我还得去学一学力矩。']]],
  ['experiences','经历','Experiences','有的路走了一天，有的路还在走。','从山上望向香港的海湾',[
  ['我的经历','最早学编程，后来试着用 Blender 做模型。再后来，为了弄懂训练，我又翻开了高中化学课本。\n\n从一张空白的建模界面到一张人体解剖图，我一直想知道，眼前这个复杂的东西，到底是怎么构成的。'],
- ['城市与旅行','香港 · 从安乐村到星光大道\n\n地图上，两地相距约 23 公里。沿着实际的路走下来，接近 40 公里，用了将近 10 个小时。一路穿过村庄、山地和街区，直到维多利亚港出现在眼前。']]],
+ ['城市与旅行','从安乐村走到维港的十个小时\n\n地图上，两地相距约 23 公里。沿着实际的路走下来，接近 40 公里，用了将近 10 个小时。一路穿过村庄、山地和街区，直到维多利亚港出现在眼前。']]],
  ['movement','运动','Movement','在脚步和呼吸之间，重新认识身体。','红色跑道上的跑者',[
  ['我的运动','我喜欢长距离步行。走得最远的一次，一天走了 65 公里，连休息在内大约 13 个小时。\n\n除了徒步，我也做力量训练。我喜欢练完之后那种整个人都清醒过来的感觉。'],
  ['运动科学','最近在追的两个问题\n\n同样是弯举，改变肘关节角度，肌肉长度和哑铃的力臂会怎样变化？\n\n轻重量多次和大重量少次的训练，如果都接近力竭，肌肉会出现怎样的适应？']]],
@@ -17,7 +17,7 @@ const pages=[
  ['Nujabes','在 Jazz Hip Hop 里，我尤其喜欢 Nujabes。\n\n先听见鼓点，接着是一小段旋律。一圈，又一圈。等耳朵跟上了节奏，才注意到藏在两拍之间的那些细小变化。']]]
 ];
 const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),next=$('.scroll.down'),prev=$('.scroll.up');
-const ids=[[],['intro','contact'],['notes','books'],['story','travel'],['training','science'],['jay','nujabes']];
+const ids=[['updates'],['intro','contact'],['notes','books'],['story','travel'],['training','science'],['jay','nujabes']];
 const sequence=[];
 pages.forEach(([key,title,en,lead,alt,topics],i)=>{
  nav.insertAdjacentHTML('beforeend','<a href="#'+key+'" aria-label="'+title+'"><span>'+title+'</span></a>');
@@ -28,7 +28,7 @@ pages.forEach(([key,title,en,lead,alt,topics],i)=>{
   return '<article id="'+ids[i][j]+'" aria-label="'+t+'" tabindex="0"><div><h3>'+t+'</h3>'+body.split('\n\n').map(p=>'<p>'+p+'</p>').join('')+'</div></article>'
  }).join('');
  main.insertAdjacentHTML('beforeend','<section id="'+key+'"><div class="copy"><small>'+en+'</small><h2>'+title+'</h2><p>'+lead+'</p><div class="links">'+links+'</div></div><figure></figure><div class="reader"><div class="track">'+articles+'</div></div></section>');
- $('#'+key).querySelectorAll('button').forEach((b,j)=>b.onclick=()=>go(i,sub===j?-1:j));
+ $('#'+key).querySelectorAll('button').forEach((b,j)=>b.onclick=()=>sub===j?closeArticle():go(i,j,'push'));
 });
 // iPadOS can report a Mac user agent. A touch screen alone does not imply mobile.
 const useSystemMail = navigator.userAgentData?.mobile === true ||
@@ -46,26 +46,36 @@ if(matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(na
 const sections=[...main.children],last=pages.length-1;
 let index=0,sub=-1,lock=0,touch;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const stackedTopics=matchMedia('(max-width:760px) and (orientation:portrait)');
 function spread(s,open,animate){
  if(!animate||reduced.matches||!document.body.classList.contains('live')){
   s.classList.toggle('expanded',open);return
  }
  // Interpolate the painted positions instead of reflowing text at each frame.
+ const compact=stackedTopics.matches;
  const nodes=[...s.querySelectorAll('.copy small,.copy h2,.copy>p,.links button span,.links button b,.links .rule')];
  const before=nodes.map(el=>({box:el.getBoundingClientRect(),opacity:getComputedStyle(el).opacity}));
  nodes.forEach(el=>el.getAnimations().filter(a=>a.id==='move').forEach(a=>a.cancel()));
  s.classList.toggle('expanded',open);
  const after=nodes.map(el=>el.getBoundingClientRect());
  nodes.forEach((el,k)=>{
-  const a=before[k].box,b=after[k],lead=el.matches('p,small'),rule=el.matches('.rule');
+  const a=before[k].box,b=after[k],lead=el.matches('p'),rule=el.matches('.rule');
   if(!b.height)return;
   const dx=a.height?a.left-b.left:0,dy=a.height?a.top-b.top:12;
   const scale=rule?'scaleX('+a.width/b.width+')':'scale('+(a.height?a.height/b.height:1)+')';
   const start={translate:dx+'px '+dy+'px',transform:scale,opacity:a.height?before[k].opacity:0};
   const end={translate:'0px 0px',transform:'none',opacity:getComputedStyle(el).opacity};
   if(el.matches('b')){delete start.transform;delete end.transform}
-  const frames=lead&&el.matches('p')?(open?[start,{...start,translate:dx+'px '+(dy-10)+'px',opacity:0},end]:[{...end,translate:'0px 14px',opacity:0},end]):[start,end];
-  el.animate(frames,{id:'move',duration:el.matches('p')?330:495,delay:!open&&el.matches('p')?135:0,fill:'backwards',easing:'cubic-bezier(.25,.72,.2,1)'});
+  // The hidden lead keeps its normal line breaks directly below the heading.
+  // Read the painted scale above on reversal, including partially completed moves.
+  if(lead){
+   if(open)end.transform='scale(.64)';
+   else if(!Number(before[k].opacity)&&a.height===b.height)start.transform='scale(.64)';
+  }
+  const frames=[start,end];
+  if(lead)frames.splice(1,0,{offset:open?.7:.3,opacity:0});
+  const heading=compact&&el.matches('h2,small,p');
+  el.animate(frames,{id:'move',duration:heading?440:495,fill:'backwards',delay:0,easing:heading?'cubic-bezier(.36,.06,.26,1)':'cubic-bezier(.25,.72,.2,1)'});
  })
 }
 document.querySelectorAll('.links button').forEach(b=>b.insertAdjacentHTML('beforeend','<i class="rule" aria-hidden="true"></i>'));
@@ -123,21 +133,81 @@ function rotatePages(from,to){
  }
  frame=requestAnimationFrame(slide);
 }
-function go(i,j=-1,push=true){
+const recent=$('#recent'),updates=$('#updates'),feed=$('.update-list'),tabs=[...updates.querySelectorAll('.update-tabs button')];
+const posts=[
+ ['2026-12-27','music','nujabes','Nujabes'],
+ ['2026-12-27','music','jay','周杰伦'],
+ ['2026-12-26','experiences','travel','香港徒步'],
+ ['2026-12-26','thoughts','notes','忘了多少？还剩多少？'],
+ ['2026-12-26','movement','science','在追的两个问题']
+];
+for(const [date,key,slug,title] of posts.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,5)){
+ const i=pages.findIndex(p=>p[0]===key),j=ids[i].indexOf(slug);
+ const row=document.createElement('a');
+ row.href='#'+key+'/'+slug;
+ row.innerHTML='<time datetime="'+date+'">'+date.slice(5).replace('-','.')+'</time><span>'+title+'</span><em>'+pages[i][1]+'</em><b aria-hidden="true">↗</b>';
+ row.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();go(i,j,'push')
+ };
+ $('#posts').append(row);
+}
+function selectFeed(n){
+ tabs.forEach((t,k)=>{
+  t.setAttribute('aria-pressed',k===n);
+  document.getElementById(t.getAttribute('aria-controls')).inert=k!==n;
+ });
+ feed.children[n].scrollTop=0;
+}
+tabs.forEach((t,n)=>t.onclick=()=>{if(t.getAttribute('aria-pressed')!=='true')selectFeed(n)});
+recent.onclick=()=>{selectFeed(0);go(0,0,'push')};
+$('#back-home').onclick=()=>closeArticle();
+function showUpdates(on){
+ const home=sections[0];
+ home.classList.toggle('expanded',on);
+ home.querySelector('.copy').inert=recent.inert=on;
+ recent.setAttribute('aria-expanded',on);
+ updates.inert=!on;
+}
+let returning=false;
+function closeArticle(){
+ if(returning)return;
+ // Only traverse a known parent entry. Shared links have no such entry.
+ if(history.state?.easeParent==='#'+pages[index][0]||history.state?.easeParent==='#home/updates'){
+  returning=true;
+  history.back();
+ }else go(index);
+}
+function go(i,j=-1,mode='replace'){
+ if(returning&&mode!=='restore')return;
  if(!pages[i])i=0;
  if(!ids[i][j])j=-1;
  const opened=j>=0,previous=index,priorSub=sub,wasReading=sub>=0;
  const hash='#'+pages[i][0]+(opened?'/'+ids[i][j]:'');
- if(push&&location.hash!==hash)history.pushState(null,'',hash);
+ if(mode!=='restore'&&location.hash!==hash){
+  const parent=history.state?.easeParent;
+  if(mode==='push'&&previous===0&&wasReading&&opened&&i){
+   history.pushState({easeParent:'#home/updates'},'',hash);
+  }else if(mode==='push'&&!(opened&&wasReading)){
+   history.pushState(opened?{easeParent:'#'+pages[i][0]}:null,'',hash);
+  }else{
+   // Continuous reading and switching sibling articles share one entry.
+   history.replaceState(opened&&parent?{easeParent:parent}:null,'',hash);
+  }
+ }
  if(main.dataset.set&&previous===i&&priorSub===j)return;
  index=i;sub=j;
+ const inUpdates=i===0&&opened;
  document.body.classList.toggle('reading',opened);
+ document.body.classList.toggle('updates-open',inUpdates);
+ nav.inert=prev.inert=next.inert=inUpdates;
+ if(inUpdates)touch=null;
  if(previous!==i||!main.dataset.set){rotatePages(previous,i);main.dataset.set='1'}
  sections.forEach((s,k)=>{
   s.inert=k!==i;
   s.querySelector("figure").setAttribute("aria-hidden",String(k!==i||opened));
   if(k===i)links[k].setAttribute('aria-current','page');else links[k].removeAttribute('aria-current');
-  if(!k)return;
+  if(!k){if(i===0)showUpdates(opened);return}
   // Hold the outgoing spread open until it has passed beyond the viewport.
   if(k!==i)return;
   const track=s.querySelector('.track');
@@ -165,13 +235,22 @@ function go(i,j=-1,push=true){
  if(previous!==i&&!frame)paintRail();
  const atEnd=i===last&&(!opened||j===ids[i].length-1);
  prev.ariaLabel=opened?'上一篇':'上一页';next.ariaLabel=atEnd?'返回首页':opened?'下一篇':'下一页';
+ if(i===0&&opened){
+  document.title='最近更新 · Ease Space';
+
+  tabs.find(t=>t.getAttribute('aria-pressed')==='true').focus({preventScroll:true});
+  main.dispatchEvent(new Event('routechange'));
+  return
+ }
+ if(i===0&&previous===0&&wasReading)recent.focus({preventScroll:true});
  document.title=(opened?pages[i][5][j][0]+' · ':'')+pages[i][1]+' · Ease Space';
  if(opened)sections[i].querySelector('article:not([inert])').focus({preventScroll:true});
  else if(wasReading&&previous===i)sections[i].querySelectorAll('.links button')[priorSub]?.focus({preventScroll:true});
  main.dispatchEvent(new Event('routechange'));
 }
-function route(){const [k,t]=location.hash.slice(1).split('/');const i=Math.max(0,pages.findIndex(p=>p[0]===k));go(i,ids[i].indexOf(t),false)}
+function route(){returning=false;const [k,t]=location.hash.slice(1).split('/');const i=Math.max(0,pages.findIndex(p=>p[0]===k));go(i,ids[i].indexOf(t),'restore')}
 function step(dir){
+ if(index===0&&sub>=0)return;
  if(sub<0){go((index+dir+count)%count);return}
  const n=sequence.findIndex(([i,j])=>i===index&&j===sub)+dir;
  if(sequence[n])go(...sequence[n]);else go(0);
@@ -183,11 +262,11 @@ reduced.addEventListener('change',()=>{
  if(!reduced.matches)return;
  cancelAnimationFrame(frame);frame=0;position=target;paintRail();
 });
-document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();go(pages.findIndex(p=>'#'+p[0]===a.hash))});
+document.querySelectorAll('a[href^="#"]:not(#posts a)').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();const dest=pages.findIndex(p=>'#'+p[0]===a.hash);if(dest===index){if(sub>=0)closeArticle();return}go(dest,-1,'push')});
 
 prev.onclick=()=>step(-1);
 next.onclick=()=>step(1);
-function article(){return sub<0?null:sections[index].querySelector('article:not([inert])')}
+function article(){return sub<0?null:index===0?feed.querySelector('div:not([inert])'):sections[index].querySelector('article:not([inert])')}
 function canScroll(a,d){return a&&(d>0?a.scrollTop+a.clientHeight<a.scrollHeight-2:a.scrollTop>2)}
 // Let the browser handle native scrolling. Never carry momentum into another article.
 let wheelTail=0;
@@ -215,7 +294,8 @@ window.onkeydown=e=>{
  const current=article();
  if(current&&current.scrollHeight>current.clientHeight+2&&current.contains(e.target)&&
     (['Home','End'].includes(e.key)||canScroll(current,{ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key]||0)&&/^(ArrowDown|ArrowUp|PageDown|PageUp)$/.test(e.key)))return;
- if(e.key==='Escape'&&sub>=0){go(index);return}
+ if(e.key==='Escape'&&sub>=0){closeArticle();return}
+ if(index===0&&sub>=0&&['Home','End'].includes(e.key)){e.preventDefault();current.scrollTop=e.key==='Home'?0:current.scrollHeight;return}
  if(['Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?0:last);return}
  const d={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];if(!d)return;
  e.preventDefault();const a=article();
@@ -223,7 +303,7 @@ window.onkeydown=e=>{
 };
 window.ontouchstart=e=>{
  const a=article(),t=e.touches[0];
- touch=e.touches.length===1?{x:t.clientX,y:t.clientY,down:canScroll(a,1),up:canScroll(a,-1)}:null
+ touch=!(index===0&&sub>=0)&&e.touches.length===1?{x:t.clientX,y:t.clientY,down:canScroll(a,1),up:canScroll(a,-1)}:null
 };
 window.ontouchcancel=()=>{touch=null};
 window.ontouchend=e=>{
@@ -264,7 +344,7 @@ if(!reduced.matches){
   }
   section.append(air)
  });
- if(index===0){
+ if(index===0&&sub<0){
   const title=$('h1'),lines=[...title.children];
   title.setAttribute('aria-label',title.textContent);
   let delay=420;
@@ -284,6 +364,7 @@ if(!reduced.matches){
 
 // One introduction per browser profile, including direct visits to a chapter.
 (()=>{
+ if(index===0&&sub>=0)return;
  const key='personal-space.navigation-seen';
  try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch{}
  const hint=document.createElement('div');

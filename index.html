@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Ease Space</title><link rel="icon" href="ease.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"></head>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Ease Space</title><link rel="icon" href="ease.svg" type="image/svg+xml"><link rel="preload" href="ease-sc.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="styles.css"></head>
 <body>
 <header><a class="brand" href="#home"><img src="ease.svg" width="36" height="36" alt="">Ease Space</a></header>
 <nav aria-label="页面导航"></nav>
@@ -11,6 +11,25 @@
 <h1><span>在生活中，</span><span>慢慢成长。</span></h1>
 <p>记录我的思考、走过的地方和身体的变化。</p>
 <a class="start" href="#about">认识我<span></span></a>
+</div>
+<button id="recent" aria-controls="updates" aria-expanded="false">最近更新</button>
+<div id="updates" inert>
+<div class="update-head">
+<small>Recent updates</small>
+<h2>最近更新</h2>
+<div class="update-tabs" role="group" aria-label="更新类型">
+<button aria-pressed="true" aria-controls="posts">最新文章</button>
+<button aria-pressed="false" aria-controls="journal">更新日志</button>
+</div>
+</div>
+<button id="back-home" aria-label="关闭最近更新，返回首页">×</button>
+<div class="update-list" tabindex="0" role="region" aria-label="最近更新内容">
+<div id="posts"></div>
+<div id="journal" inert>
+<div><small>2026.12.28　·　v1.1</small><h3>小小的优化</h3><p>优化了若干动画效果和细节</p></div>
+<div><small>2026.12.27　·　v1.0</small><h3>Ease Space诞生了！</h3><p>我的名字里有个字读作「yi」，于是给小站取名 Ease Space。今天，它正式上线了。很高兴在这里遇见你。</p></div>
+</div>
+</div>
 </div>
 </section>
 </main>
