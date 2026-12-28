@@ -371,7 +371,11 @@ let orbit=0,speed=1;
 let previous=-100,deadline=0,raf,interval=1000/60,slowFrames=0;
 function render(now){
  if(reduced.matches||document.hidden)return;
- if(frame)reset();
+ // Keep the last painted canvas while the rail or a finger is moving.
+ if(frame||swipe?.axis){
+  reset();previous=now;deadline=now;
+  raf=requestAnimationFrame(render);return
+ }
  if(now>=deadline-1){
   if(now-previous>26)slowFrames++;else slowFrames=Math.max(0,slowFrames-1);
   if(slowFrames>=8)interval=1000/30;
@@ -407,6 +411,11 @@ function syncScene(){
  restart();
 }
 init();owner=index;restart();
+main.addEventListener('peek',({detail:i})=>{
+ const old=t,oldX=ax,oldY=ay;
+ ax=ay=0;t=i===1?0:clocks[i];draw(i);
+ t=old;ax=oldX;ay=oldY;
+});
 main.addEventListener('routechange',syncScene);
 document.addEventListener('visibilitychange',restart);
 window.addEventListener('resize',init);

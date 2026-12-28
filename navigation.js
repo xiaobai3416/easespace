@@ -96,6 +96,7 @@ let position=0,target=0,frame=0;
 function resetOffscreenSpread(s){
  // Keep a departing article visually intact until it has left the screen.
  if(!s.classList.contains('expanded'))return;
+ if(s===sections[0]){showUpdates(false);return}
  s.classList.add('preparing');
  for(const el of s.querySelectorAll('.copy *')){
   for(const animation of el.getAnimations())if(animation.id==='move')animation.cancel();
@@ -152,12 +153,115 @@ for(const [date,key,slug,title] of posts.sort((a,b)=>b[0].localeCompare(a[0])).s
  };
  $('#posts').append(row);
 }
+const mobileFeed=matchMedia('(max-width:760px), (pointer:coarse)');
+let swipe=null;
+// Only release speed changes the threshold. Drag position always tracks the finger.
+function sampleSwipe(g,time,d){
+ const samples=g.samples;
+ samples.push({time,d});
+ while(samples.length>2&&samples[1].time<=time-100)samples.shift();
+}
+function shouldTurn(g,time,d){
+ const distance=Math.abs(d);
+ const fast=g.axis==='x'?10:18;
+ if(distance<fast)return false;
+ sampleSwipe(g,time,d);
+ const [a,b]=g.samples;
+ const start=Math.max(a.time,time-100);
+ const fraction=(start-a.time)/Math.max(1,b.time-a.time);
+ const startD=a.d+(b.d-a.d)*fraction;
+ const velocity=Math.sign(d)*(d-startD)/Math.max(1,time-start);
+ // Pulling back before release cancels an incomplete turn.
+ if(velocity<-.24)return false;
+ const slow=g.axis==='y'?Math.min(138,Math.max(64,g.height*.14))
+                         :16;
+ const speed=Math.max(0,Math.min(1,(velocity-.12)/.48));
+ const blend=speed*speed*(3-2*speed);
+ return distance>=slow*(1-blend)+fast*blend;
+}
+function finishSwipe(e){
+ const g=swipe;
+ swipe=null;
+ if(!g?.axis)return;
+ const end=e?.type==='touchend'&&!e.touches.length;
+ if(end&&e.cancelable)e.preventDefault();
+ const vertical=g.axis==='y';
+ const point=end&&e.changedTouches[0];
+ const d=end?(vertical?point.clientY-g.y:point.clientX-g.x):0;
+ const commit=end&&shouldTurn(g,e.timeStamp,d);
+ const dir=-Math.sign(d);
+ if(vertical){
+  if(commit)go((index+dir+count)%count);
+  else if(position!==target)rotatePages(index,index);
+  return;
+ }
+ g.panel.classList.remove('dragging');
+ g.panel.style.removeProperty('--drag');
+ const dest=g.active+dir;
+ if(commit&&dest>=0&&dest<g.panel.children.length){
+  if(g.panel===feed)selectFeed(dest);
+  else go(index,dest);
+ }
+}
+window.addEventListener('touchstart',e=>{
+ finishSwipe();
+ if(!mobileFeed.matches||e.touches.length!==1||returning||window.visualViewport?.scale>1.01)return;
+ const {clientX:x,clientY:y}=e.touches[0],a=article();
+ const panel=a?.parentElement;
+ swipe={x,y,samples:[{time:e.timeStamp,d:0}],panel,width:panel?.clientWidth||innerWidth,
+  active:panel===feed?Number(feed.children[0].inert):sub,
+  scroll:a?.contains(e.target)?a:null};
+},{passive:true});
+window.addEventListener('touchmove',e=>{
+ const g=swipe;
+ if(!g)return;
+ if(e.touches.length!==1||window.getSelection()?.isCollapsed===false){finishSwipe();return}
+ const dx=e.touches[0].clientX-g.x,dy=e.touches[0].clientY-g.y;
+ if(!g.axis){
+  const x=Math.abs(dx),y=Math.abs(dy);
+  if(Math.max(x,y)<6)return;
+  if(x>1.15*y){
+   if(!g.panel||g.x<22||g.x>innerWidth-22){swipe=null;return}
+   // Resume at the actual visible offset if a previous slide is settling.
+   const moving=g.panel===feed?feed.children[0]:g.panel;
+   const transform=getComputedStyle(moving).transform;
+   g.startX=transform==='none'?0:new DOMMatrixReadOnly(transform).m41+g.active*g.width;
+   g.axis='x';
+   g.panel.classList.add('dragging');
+  }else if(y>1.15*x){
+   if(g.panel===feed||canScroll(g.scroll,-dy)||!e.cancelable){swipe=null;return}
+   g.axis='y';
+   cancelAnimationFrame(frame);frame=0;
+   g.base=position;g.height=main.clientHeight;
+  }else return;
+ }
+ if(e.cancelable)e.preventDefault();
+ sampleSwipe(g,e.timeStamp,g.axis==='x'?dx:dy);
+ if(reduced.matches)return;
+ if(g.axis==='x'){
+  const shift=Math.max((g.active-1)*g.width,Math.min(g.active*g.width,dx+g.startX));
+  g.panel.style.setProperty('--drag',shift+'px');
+ }else{
+  position=Math.max(target-1,Math.min(target+1,g.base-dy/g.height));
+  const neighbor=(index+Math.sign(position-target)+count)%count;
+  if(neighbor!==index&&neighbor!==g.preview){
+   g.preview=neighbor;
+   main.dispatchEvent(new CustomEvent('peek',{detail:neighbor}));
+  }
+  paintRail();
+ }
+},{passive:false});
+window.addEventListener('touchend',finishSwipe,{passive:false});
+window.addEventListener('touchcancel',finishSwipe);
+mobileFeed.addEventListener('change',finishSwipe);
+window.addEventListener('resize',finishSwipe);
 function selectFeed(n){
+ feed.dataset.tab=String(n);
  tabs.forEach((t,k)=>{
   t.setAttribute('aria-pressed',k===n);
   document.getElementById(t.getAttribute('aria-controls')).inert=k!==n;
  });
- feed.children[n].scrollTop=0;
+ if(updates.inert)for(const panel of feed.children)panel.scrollTop=0;
 }
 tabs.forEach((t,n)=>t.onclick=()=>{if(t.getAttribute('aria-pressed')!=='true')selectFeed(n)});
 recent.onclick=()=>{selectFeed(0);go(0,0,'push')};
@@ -169,7 +273,7 @@ function showUpdates(on){
  recent.setAttribute('aria-expanded',on);
  updates.inert=!on;
 }
-let returning=false;
+let returning=false,pendingMain=null;
 function closeArticle(){
  if(returning)return;
  // Only traverse a known parent entry. Shared links have no such entry.
@@ -185,17 +289,23 @@ function go(i,j=-1,mode='replace'){
  const opened=j>=0,previous=index,priorSub=sub,wasReading=sub>=0;
  const hash='#'+pages[i][0]+(opened?'/'+ids[i][j]:'');
  if(mode!=='restore'&&location.hash!==hash){
-  const parent=history.state?.easeParent;
-  if(mode==='push'&&previous===0&&wasReading&&opened&&i){
-   history.pushState({easeParent:'#home/updates'},'',hash);
-  }else if(mode==='push'&&!(opened&&wasReading)){
-   history.pushState(opened?{easeParent:'#'+pages[i][0]}:null,'',hash);
+  const depth=history.state?.easeDepth||0;
+  // Main navigation shares one entry. Pop only layers created by this tab.
+  if(!opened&&depth){
+   pendingMain=i;
+   returning=true;
+   history.go(-depth);
+   return;
+  }
+  if(opened&&mode==='push'&&(!wasReading||previous===0)){
+   const easeParent=wasReading?'#home/updates':'#'+pages[i][0];
+   history.pushState({easeParent,easeDepth:depth+1},'',hash);
   }else{
-   // Continuous reading and switching sibling articles share one entry.
-   history.replaceState(opened&&parent?{easeParent:parent}:null,'',hash);
+   history.replaceState(opened?history.state:null,'',hash);
   }
  }
  if(main.dataset.set&&previous===i&&priorSub===j)return;
+ finishSwipe();
  index=i;sub=j;
  const inUpdates=i===0&&opened;
  document.body.classList.toggle('reading',opened);
@@ -213,10 +323,10 @@ function go(i,j=-1,mode='replace'){
   const track=s.querySelector('.track');
   if(opened){
    if(previous!==i||!wasReading)track.getAnimations().forEach(a=>a.cancel());
-   const target='translateY('+(-100*j)+'%)';
+   const target=String(j);
    if(previous!==i||!wasReading){
-    track.style.transition='none';track.style.transform=target;void track.offsetWidth;track.style.transition='';
-   }else track.style.transform=target;
+    track.style.transition='none';track.style.setProperty('--page',target);void track.offsetWidth;track.style.transition='';
+   }else track.style.setProperty('--page',target);
    track.children[j].scrollTop=0;
   }
   // Prepare offscreen layouts before the rail starts moving.
@@ -257,7 +367,15 @@ function step(dir){
 }
 history.scrollRestoration='manual';route();
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('live');main.classList.add('ready')}));
-window.onhashchange=route;
+window.onpopstate=()=>{
+ returning=false;
+ if(pendingMain!==null){
+  const destination=pendingMain;
+  pendingMain=null;
+  go(destination);
+ }else route();
+};
+window.onhashchange=()=>{if(!returning)route()};
 reduced.addEventListener('change',()=>{
  if(!reduced.matches)return;
  cancelAnimationFrame(frame);frame=0;position=target;paintRail();
@@ -295,6 +413,11 @@ window.onkeydown=e=>{
  if(current&&current.scrollHeight>current.clientHeight+2&&current.contains(e.target)&&
     (['Home','End'].includes(e.key)||canScroll(current,{ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key]||0)&&/^(ArrowDown|ArrowUp|PageDown|PageUp)$/.test(e.key)))return;
  if(e.key==='Escape'&&sub>=0){closeArticle();return}
+ if(index===0&&sub>=0&&['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();
+  const n=Number(e.key==='ArrowRight');
+  selectFeed(n);tabs[n].focus({preventScroll:true});return
+ }
  if(index===0&&sub>=0&&['Home','End'].includes(e.key)){e.preventDefault();current.scrollTop=e.key==='Home'?0:current.scrollHeight;return}
  if(['Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?0:last);return}
  const d={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];if(!d)return;
@@ -302,6 +425,7 @@ window.onkeydown=e=>{
  if(canScroll(a,d))a.scrollBy({top:d*a.clientHeight*.78,behavior:reduced.matches?'instant':'smooth'});else step(d)
 };
 window.ontouchstart=e=>{
+ if(mobileFeed.matches||window.visualViewport?.scale>1.01){touch=null;return}
  const a=article(),t=e.touches[0];
  touch=!(index===0&&sub>=0)&&e.touches.length===1?{x:t.clientX,y:t.clientY,down:canScroll(a,1),up:canScroll(a,-1)}:null
 };

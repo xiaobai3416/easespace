@@ -1,5 +1,5 @@
 @font-face{font-family:"Ease SC";src:url("ease-sc.woff") format("woff");font-display:block;font-weight:100 900}
-html{font-synthesis:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{font-synthesis:none;-webkit-text-size-adjust:none;text-size-adjust:none}
 *{box-sizing:border-box}
 :root{--ink:#153e2b;--serif:"Ease SC",serif;--edge:4vw}
 body,html{margin:0;overflow:clip;height:100%;overscroll-behavior:none;color:var(--ink);font:16px var(--serif);background:#f7f3dc}
@@ -75,7 +75,7 @@ nav{left:3vw}nav a{font-size:13px;gap:7px;letter-spacing:0;height:8vh}
 section{padding:0 0 0 max(26vw,88px);align-items:flex-start}
 .copy,#home .copy{margin-top:15svh;width:min(69vw,100vw - 104px)}
 #home .copy{margin-top:19svh}
-h1,h2{font-size:clamp(38px,11vw,67px);margin:2.2vh 0}
+h1,h2{font-size:clamp(34px,11vw,67px);margin:2.2vh 0}
 small{font-size:11px;gap:10px}
 p{font-size:15px;line-height:1.75}
 .start{margin-top:3vh}
@@ -368,7 +368,7 @@ article{touch-action:pan-y pinch-zoom;cursor:text}
 @media(max-width:760px) and (orientation:portrait) and (max-height:740px){
  #home{--bloom:min(62vw,30svh)}
  #home .copy{margin-top:12svh}
- #home h1{font-size:min(10vw,6svh);margin:1.5vh 0}
+ #home h1{margin:1.5vh 0}
  #home .start{margin-top:1.7vh}
 }
 @media(orientation:landscape) and (max-height:560px){
@@ -391,3 +391,25 @@ article{touch-action:pan-y pinch-zoom;cursor:text}
 #posts span{min-width:0;overflow-wrap:anywhere}
 #journal small{text-transform:none;letter-spacing:.13em}
 @media(max-width:760px) and (orientation:portrait){.update-list>div{align-self:start}}
+@media(max-width:760px),(pointer:coarse){
+ .update-list{--offset:0%;--drag:0px}
+ .update-list[data-tab="1"]{--offset:-100%}
+ .update-list>div,.update-list>div[inert]{
+  opacity:1;transform:translateX(calc(var(--offset) + var(--drag) + var(--origin,0%)));
+  transition:transform .42s cubic-bezier(.333,1,.667,1)
+ }
+ #journal{--origin:100%}
+ .update-list.dragging>div,#updates[inert] .update-list>div{transition:none}
+}
+
+.track{transform:translateY(calc(-100% * var(--page,0)))}
+@media(max-width:760px),(pointer:coarse){
+ .track{display:flex;transform:translateX(calc(-100% * var(--page,0) + var(--drag,0px)))}
+ .track>article{min-width:0;flex:0 0 100%}
+ .live .track{transition:transform .42s cubic-bezier(.333,1,.667,1)}
+ .live .track.dragging{transition:none}
+ section.near[inert]:not(.expanded) figure{opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .live .track,.update-list>div,.update-list>div[inert]{transition:none}
+}
