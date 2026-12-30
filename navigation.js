@@ -8,7 +8,7 @@ const pages=[
  ['阅读','最近在读《运动生理学》。读到抗阻训练这一章，我在页边留下了一个问题。\n\n做哑铃弯举时，为什么同一只哑铃，抬到一半会格外吃力？要回答它，我还得去学一学力矩。']]],
  ['experiences','经历','Experiences','有的路走了一天，有的路还在走。','从山上望向香港的海湾',[
  ['我的经历','最早学编程，后来试着用 Blender 做模型。再后来，为了弄懂训练，我又翻开了高中化学课本。\n\n从一张空白的建模界面到一张人体解剖图，我一直想知道，眼前这个复杂的东西，到底是怎么构成的。'],
- ['城市与旅行','从安乐村走到维港的十个小时\n\n地图上，两地相距约 23 公里。沿着实际的路走下来，接近 40 公里，用了将近 10 个小时。一路穿过村庄、山地和街区，直到维多利亚港出现在眼前。']]],
+ ['走过的地方','从安乐村走到维港的十个小时\n\n地图上，两地相距约 23 公里。沿着实际的路走下来，接近 40 公里，用了将近 10 个小时。一路穿过村庄、山地和街区，直到维多利亚港出现在眼前。']]],
  ['movement','运动','Movement','在脚步和呼吸之间，重新认识身体。','红色跑道上的跑者',[
  ['我的运动','我喜欢长距离步行。走得最远的一次，一天走了 65 公里，连休息在内大约 13 个小时。\n\n除了徒步，我也做力量训练。我喜欢练完之后那种整个人都清醒过来的感觉。'],
  ['运动科学','最近在追的两个问题\n\n同样是弯举，改变肘关节角度，肌肉长度和哑铃的力臂会怎样变化？\n\n轻重量多次和大重量少次的训练，如果都接近力竭，肌肉会出现怎样的适应？']]],
@@ -80,7 +80,8 @@ function spread(s,open,animate){
 }
 document.querySelectorAll('.links button').forEach(b=>b.insertAdjacentHTML('beforeend','<i class="rule" aria-hidden="true"></i>'));
 // Keep mouse feedback separate from the span's layout animation.
-document.querySelectorAll('.links button').forEach(button=>{
+document.querySelectorAll('.links button').forEach(bindMouseHover);
+function bindMouseHover(button){
  const clear=()=>button.classList.remove('mouse-hover');
  button.addEventListener('pointerenter',e=>{
   if(e.pointerType==='mouse')button.classList.add('mouse-hover');
@@ -88,7 +89,7 @@ document.querySelectorAll('.links button').forEach(button=>{
  button.addEventListener('pointerleave',clear);
  button.addEventListener('pointercancel',clear);
  button.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')clear()});
-});
+}
 const links=[...nav.children],count=pages.length;
 const offset=n=>Math.abs(n)>count/2?n-Math.sign(n)*count:n;
 // The rail and the pages use one continuous position, even on reversal.
@@ -205,10 +206,10 @@ function finishSwipe(e){
 }
 window.addEventListener('touchstart',e=>{
  finishSwipe();
- if(!mobileFeed.matches||e.touches.length!==1||returning||window.visualViewport?.scale>1.01)return;
+ if(readerOwner||!mobileFeed.matches||e.touches.length!==1||returning||window.visualViewport?.scale>1.01)return;
  const {clientX:x,clientY:y}=e.touches[0],a=article();
  const panel=a?.parentElement;
- swipe={x,y,samples:[{time:e.timeStamp,d:0}],panel,width:panel?.clientWidth||innerWidth,
+ swipe={x,y,shelf:e.target.closest?.('.shelfScroll'),samples:[{time:e.timeStamp,d:0}],panel,width:panel?.clientWidth||innerWidth,
   active:panel===feed?Number(feed.children[0].inert):sub,
   scroll:a?.contains(e.target)?a:null};
 },{passive:true});
@@ -221,6 +222,7 @@ window.addEventListener('touchmove',e=>{
   const x=Math.abs(dx),y=Math.abs(dy);
   if(Math.max(x,y)<6)return;
   if(x>1.15*y){
+   if(g.shelf&&g.shelf.scrollWidth>g.shelf.clientWidth){swipe=null;return}
    if(!g.panel||g.x<22||g.x>innerWidth-22){swipe=null;return}
    // Resume at the actual visible offset if a previous slide is settling.
    const moving=g.panel===feed?feed.children[0]:g.panel;
@@ -253,7 +255,13 @@ window.addEventListener('touchmove',e=>{
 },{passive:false});
 window.addEventListener('touchend',finishSwipe,{passive:false});
 window.addEventListener('touchcancel',finishSwipe);
-mobileFeed.addEventListener('change',finishSwipe);
+mobileFeed.addEventListener('change',()=>{
+ finishSwipe();
+ // Switching axes must not animate between a vertical and a horizontal offset.
+ for(const track of document.querySelectorAll('.track,.update-list>div')){
+  for(const a of track.getAnimations())if(a.transitionProperty==='transform')a.finish()
+ }
+});
 window.addEventListener('resize',finishSwipe);
 function selectFeed(n){
  feed.dataset.tab=String(n);
@@ -343,8 +351,7 @@ function go(i,j=-1,mode='replace'){
   })
  });
  if(previous!==i&&!frame)paintRail();
- const atEnd=i===last&&(!opened||j===ids[i].length-1);
- prev.ariaLabel=opened?'上一篇':'上一页';next.ariaLabel=atEnd?'返回首页':opened?'下一篇':'下一页';
+ if(!readerOwner)labelPageArrows();
  if(i===0&&opened){
   document.title='最近更新 · Ease Space';
 
@@ -365,6 +372,14 @@ function step(dir){
  const n=sequence.findIndex(([i,j])=>i===index&&j===sub)+dir;
  if(sequence[n])go(...sequence[n]);else go(0);
 }
+// The two readers borrow the same live arrows. Keep one home for each,
+// even when restoring an open dialog on a hard refresh.
+let readerOwner=null;
+function labelPageArrows(){
+ const atEnd=index===last&&(sub<0||sub===ids[index].length-1);
+ prev.ariaLabel=sub>=0?'上一篇':'上一页';
+ next.ariaLabel=atEnd?'返回首页':sub>=0?'下一篇':'下一页';
+}
 history.scrollRestoration='manual';route();
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('live');main.classList.add('ready')}));
 window.onpopstate=()=>{
@@ -384,12 +399,142 @@ document.querySelectorAll('a[href^="#"]:not(#posts a)').forEach(a=>a.onclick=e=>
 
 prev.onclick=()=>step(-1);
 next.onclick=()=>step(1);
+const arrowPlaces=[prev,next].map((button,i)=>{
+ const anchor=document.createComment('page arrow');
+ button.before(anchor);
+ return {button,anchor,action:button.onclick,d:i?1:-1}
+});
+function readerArrows(dialog,inside,labels,turn){
+ if(!inside&&readerOwner!==dialog)return;
+ readerOwner=inside?dialog:null;
+ for(const [i,{button,anchor,action,d}] of arrowPlaces.entries()){
+  const parent=inside?dialog:anchor.parentNode,ref=inside?null:anchor.nextSibling;
+  if(parent.moveBefore)parent.moveBefore(button,ref);
+  else{
+   const drift=()=>button.querySelector('svg').getAnimations().find(a=>a.animationName==='edgeDrift');
+   const time=drift()?.currentTime;
+   parent.insertBefore(button,ref);
+   const animation=drift();
+   if(time!=null&&animation)animation.currentTime=time
+  }
+  button.inert=!inside&&index===0&&sub>=0;
+  if(inside)button.ariaLabel=labels[i];
+  button.onclick=inside?()=>turn(d):action;
+ }
+ if(!inside)labelPageArrows();
+ document.body.classList.toggle('in-detail',inside);
+ main.dispatchEvent(new Event('readerchange'));
+}
+// Only the five rows intersecting the rail (plus a moving edge) need positions.
+// Keep the page cache bounded to the one or two sheets in the viewport.
+function readerPainter(rail,sheets,page,forget){
+ const rows=[...rail.children],count=rows.length;
+ const wrap=i=>(i%count+count)%count;
+ let first;
+ // Anchors without an href require an explicit tabindex, including the first five.
+ for(const row of rows){row.hidden=true;row.tabIndex=-1}
+ return (position,current)=>{
+  const start=Math.floor(position)-2;
+  if(first!==start){
+   if(first!=null)for(let i=first;i<first+6;i++){
+    if(i<start||i>=start+6)rows[wrap(i)].hidden=true
+   }
+   for(let i=start;i<start+6;i++)rows[wrap(i)].hidden=false;
+   first=start
+  }
+  const low=wrap(Math.floor(position)),high=wrap(Math.ceil(position));
+  for(const [i,el] of sheets)if(i!==low&&i!==high){
+   forget?.(i,el);el.remove();sheets.delete(i)
+  }
+  for(let i=start;i<start+6;i++){
+   const k=wrap(i),row=rows[k],delta=i-position;
+   const tr='translate3d(0,'+100*delta+'%,0)';
+   row.style.transform=tr;
+   const tab=Math.abs(delta)<2.5?0:-1;
+   if(row.tabIndex!==tab)row.tabIndex=tab;
+   if(Math.abs(delta)>=1)continue;
+   const el=page(k);el.style.transform=tr;
+   if(el.inert!==(k!==current))el.inert=k!==current
+  }
+ }
+}
+// Readers keep normal scrolling inside the article. In the margins, feed
+// the same article before changing pages. Do not turn on a trackpad tail.
+function bindReaderInput(dialog,currentPage,turn,busy){
+ let wheelEnd=0;
+ dialog.addEventListener('close',()=>{wheelEnd=0});
+ dialog.addEventListener('wheel',e=>{
+  e.stopPropagation();
+  if(e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+  const now=performance.now(),coast=now<wheelEnd,significant=e.deltaMode||Math.abs(e.deltaY)>=2;
+  if(coast||significant)wheelEnd=now+155;
+  if(busy()){e.preventDefault();return}
+  const page=currentPage();
+  if(canScroll(page,e.deltaY)){
+   if(page.contains(e.target))return;
+   e.preventDefault();
+   page.scrollTop+=e.deltaY*(e.deltaMode===1?22:e.deltaMode===2?page.clientHeight:1);
+   return
+  }
+  e.preventDefault();
+  if(!coast&&significant)turn(Math.sign(e.deltaY))
+ },{passive:false});
+ dialog.onkeydown=e=>{
+  e.stopPropagation();
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
+  if(e.target.closest('.cityRail')&&['Enter',' '].includes(e.key)){
+   e.preventDefault();if(!e.repeat)e.target.click();return
+  }
+  if(!['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  if(busy())return;
+  const page=currentPage();
+  if(!page)return;
+  if(e.key==='Home'||e.key==='End'){page.scrollTop=e.key==='Home'?0:page.scrollHeight;return}
+  const d=e.key.endsWith('Down')?1:-1;
+  if(canScroll(page,d))page.scrollBy(0,d*(e.key.startsWith('Page')?page.clientHeight*.85:60));
+  else if(!e.repeat)turn(d)
+ }
+}
+function bindReaderGestures(book,body,turn,blocked,scrollable,begin,move){
+ let drag=null;
+ function release(e){
+  const g=drag;drag=null;
+  if(!g?.moving||blocked())return;
+  if(e?.cancelable)e.preventDefault();
+  const d=e?.type==='touchend'?e.changedTouches[0].clientY-g.y:0;
+  turn(d&&shouldTurn(g,e.timeStamp,d)?-Math.sign(d):0)
+ }
+ book.addEventListener('touchstart',e=>{
+  e.stopPropagation();release();
+  if(blocked()||e.touches.length!==1||window.visualViewport?.scale>1.01)return;
+  const {clientX:x,clientY:y}=e.touches[0];
+  drag={x,y,axis:'y',height:body.clientHeight,samples:[{time:e.timeStamp,d:0}]}
+ },{passive:true});
+ book.addEventListener('touchmove',e=>{
+  e.stopPropagation();const g=drag;
+  if(!g||e.touches.length!==1||blocked())return;
+  const d=e.touches[0].clientY-g.y,dx=e.touches[0].clientX-g.x;
+  if(!g.moving){
+   if(Math.abs(d)<5)return;
+   if(Math.abs(d)<Math.abs(dx)||!e.cancelable||scrollable(-d)&&body.contains(e.target)){drag=null;return}
+   g.base=begin();g.moving=true
+  }
+  if(e.cancelable)e.preventDefault();
+  sampleSwipe(g,e.timeStamp,d);
+  if(!reduced.matches)move(g.base-d/g.height)
+ },{passive:false});
+ for(const t of ['touchend','touchcancel'])book.addEventListener(t,e=>{e.stopPropagation();release(e)},{passive:false});
+ window.addEventListener('resize',()=>{if(drag)release()});
+ return {cancel(){drag=null},get moving(){return !!drag?.moving}}
+}
 function article(){return sub<0?null:index===0?feed.querySelector('div:not([inert])'):sections[index].querySelector('article:not([inert])')}
 function canScroll(a,d){return a&&(d>0?a.scrollTop+a.clientHeight<a.scrollHeight-2:a.scrollTop>2)}
 // Let the browser handle native scrolling. Never carry momentum into another article.
 let wheelTail=0;
 window.addEventListener('wheel',e=>{
  if(e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ if(readerOwner)return;
  const now=performance.now(),a=article(),d=e.deltaY;
  if(canScroll(a,d)){
   wheelTail=now+175;
@@ -401,13 +546,13 @@ window.addEventListener('wheel',e=>{
  }
  e.preventDefault();
  const coast=now<wheelTail;
- if(!coast&&Math.abs(d)<2)return;
+ if(!coast&&!e.deltaMode&&Math.abs(d)<2)return;
  wheelTail=now+150;
- if(coast||now<lock||Math.abs(d)<2)return;
+ if(coast||now<lock||(!e.deltaMode&&Math.abs(d)<2))return;
  step(Math.sign(d));lock=now+380
 },{passive:false});
 window.onkeydown=e=>{
- if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+ if(readerOwner||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
  if(e.key!=='Escape'&&window.getSelection()?.isCollapsed===false)return;
  const current=article();
  if(current&&current.scrollHeight>current.clientHeight+2&&current.contains(e.target)&&
@@ -425,7 +570,7 @@ window.onkeydown=e=>{
  if(canScroll(a,d))a.scrollBy({top:d*a.clientHeight*.78,behavior:reduced.matches?'instant':'smooth'});else step(d)
 };
 window.ontouchstart=e=>{
- if(mobileFeed.matches||window.visualViewport?.scale>1.01){touch=null;return}
+ if(readerOwner||mobileFeed.matches||window.visualViewport?.scale>1.01){touch=null;return}
  const a=article(),t=e.touches[0];
  touch=!(index===0&&sub>=0)&&e.touches.length===1?{x:t.clientX,y:t.clientY,down:canScroll(a,1),up:canScroll(a,-1)}:null
 };

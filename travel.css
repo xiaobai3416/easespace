@@ -1,0 +1,122 @@
+#travel{overflow:hidden;cursor:auto}
+#travel .journey{display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;height:100%;max-width:none;padding:0;margin:0}
+.atlasTop{display:flex;align-items:center;gap:9px}
+.atlasTop{justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #20443226}
+.atlasTop strong{font-size:clamp(19px,2vw,31px);font-weight:500;letter-spacing:.08em}
+.cityClose{display:grid;place-items:center;padding:0;border:1px solid #30574930;border-radius:50%;color:#517367;transition:color .22s,background .22s,border-color .22s}
+.cityClose:is(:hover,:focus-visible){background:#ffffff50;border-color:#30574952;color:#345c4c}
+.atlas{position:relative;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;isolation:isolate}
+.atlas:active{cursor:grabbing}
+.atlas img,.atlas svg,.atlas button>*{pointer-events:none}
+.pins button{position:absolute;top:-11px;left:-11px;width:22px;height:22px;touch-action:none}
+.pins button:before{content:"";display:block;margin:auto;width:7px;height:7px;border-radius:50%;background:#285c4c;box-shadow:0 0 0 1.4px #f9fcf0;transition:transform .2s}
+.pins button.chosen:before,.pins button:hover:before,.pins button:focus-visible:before{background:#ac542f;transform:scale(1.55)}
+.pins span{position:absolute;white-space:nowrap;font-size:13px;line-height:20px;padding:0 2px;text-shadow:0 0 3px #ffffef,0 0 4px white;color:#103e32;font-weight:600}
+.atlas .postcard:not([hidden]){position:absolute;z-index:40;display:flex;gap:12px;align-items:center;text-align:left;border-radius:12px;padding:7px 15px 7px 7px;background:#fffcf1;box-shadow:0 6px 25px #1e503333;font-size:12px;max-width:95%}
+.postcard:after{content:"";position:absolute;left:var(--tip);top:calc(100% - 1px);width:14px;height:8px;background:inherit;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,50% 100%);pointer-events:none}
+.postcard.below:after{top:-7px;transform:translateX(-50%) scaleY(-1)}
+.postcard b{display:block;font-size:18px;margin-bottom:3px}
+.postcard svg,.postcard img{width:82px;height:65px;object-fit:cover;border-radius:7px}
+.cityBook{margin:0;padding:0;border:0;width:100%;max-width:none;height:100%;max-height:none;overflow:hidden;color:var(--ink);background:#e2eeec;font-family:var(--serif);touch-action:pan-y pinch-zoom}
+.cityBook > .citySurface{position:absolute;inset:0;background-color:#e2eeec;background-image:radial-gradient(ellipse at 15% 25%,#f9f6e9,#e2eeec 60%,#c7e0dc)}
+.cityBook::backdrop{background:transparent}
+.cityClose{position:absolute;top:max(4vh,env(safe-area-inset-top));right:5%;width:44px;height:44px}
+.cityBody{position:absolute;inset:10% 18% 12% 24%;overflow:hidden}
+.cityBody>div{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2vh 1vw 3vh}
+.landscape{height:clamp(150px,40vh,33vw);overflow:hidden;border-radius:7vw 0 7vw 0}
+.landscape>*{width:100%;height:100%;object-fit:cover}
+.cityDate{font-size:13px;letter-spacing:.09em;margin:3vh 0 1vh}
+.cityBody h2{font-size:clamp(30px,3.4vw,54px);margin:0;line-height:1.4;font-weight:500}
+.cityBody p{font-size:clamp(16px,1.3vw,22px);line-height:2;max-width:38em;margin:1em 0}
+@media(max-width:760px){
+ .cityBody{inset:13% 4% 13% 22%}
+ .cityDate{font-size:12px;letter-spacing:.02em}
+ .landscape{height: min(48vw,32vh)}
+}
+@media(max-height:500px){
+ .cityBody{inset:5% 13% 15% 23%}
+ .atlasTop{padding:0}
+}
+.atlas .pins button>span{pointer-events:auto;touch-action:none}
+
+.journey{position:relative}
+.cityToggle{font-size:13px}
+.cityToggle{display:flex;align-items:center;gap:10px;padding:7px 13px;border:1px solid #21463333;border-radius:32px;transition:background .22s}
+.cityToggle i{width:7px;height:7px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 1px 1px 0;transition:transform .3s}
+.cityToggle[aria-expanded=true] i{transform:translateY(2px) rotate(225deg)}
+.cityToggle.mouse-hover:hover,.cityToggle[aria-expanded=true]{background:#fff8}
+.atlas canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.retryMap{position:absolute;left:20%;top:30%;z-index:50}
+.cityBook .cityRail{width:clamp(105px,14vw,160px);pointer-events:auto}
+.cityBook .cityRail a{max-width:none;width:100%;cursor:pointer}
+.cityBook .cityRail span{transform:none;opacity:1;pointer-events:auto}
+.cityCount{position:absolute;top:5%;left:var(--edge);font-size:13px;letter-spacing:.14em}
+.cityBook .cityBody{touch-action:pan-y pinch-zoom}
+.cityBook .cityBody>div{scrollbar-width:thin}
+.cityBook .cityClose{z-index:2}
+@media(max-width:760px) and (orientation:portrait){
+ .cityBook .cityRail{width:23vw}
+ .cityBook .cityRail a{font-size:clamp(11px,3.25vw,14px);gap:5px}
+ .cityBook .cityBody{left:27vw}
+ .cityToggle{font-size:12px;padding:6px 10px}
+}
+@media(max-height:500px){
+}
+#travel{--picker:120px}
+#travel .journey{padding-top:3px}
+.atlasTop{padding-top:2px}
+.cityToggle{width:var(--picker);border:0;box-shadow:inset 0 0 0 1px #264d4047;justify-content:center;white-space:nowrap;min-height:34px;padding:6px 8px}
+#cityMenu:not([hidden]){position:absolute;right:0;top:43px;z-index:4;width:var(--picker);max-height:min(260px,calc(100% - 50px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-gutter:stable both-edges;scrollbar-color:#35614a45 transparent;padding:4px;border-radius:14px;background:#f6faf5fa;box-shadow:0 8px 23px #1e50331c,inset 0 0 0 1px #2457471c}
+#cityMenu button{position:relative;display:block;text-align:center;padding:0;width:100%;font-size:14px;line-height:38px;white-space:nowrap;border-radius:10px;transition:background .2s}
+#cityMenu button small{position:absolute;left:4px;top:50%;transform:translateY(-50%);text-align:left;display:block;font-size:11px;letter-spacing:.02em;line-height:1;font-variant-numeric:tabular-nums;opacity:.65}
+#cityMenu button small:before{content:none}
+#cityMenu:not([hidden]) ~ .atlas .mapTip{opacity:0;transition-duration:.18s}
+.mapTip{position:absolute;top:clamp(10px,3vh,32px);left:50%;transform:translate(-50%,3px);z-index:31;pointer-events:none;white-space:nowrap;font-size:clamp(12px,1.15vw,14px);line-height:1.6;letter-spacing:.06em;color:#45695e;opacity:0;transition:opacity 1.8s ease-in-out,transform .65s ease}
+.mapTip:not([hidden]){display:flex;align-items:center;gap:12px}
+.mapTip:before,.mapTip:after{content:"";height:1px;width:clamp(14px,2vw,28px);background:currentColor;opacity:.34}
+@media(max-height:540px){.mapTip{top:4px;font-size:12px}}
+.mapTip.visible{opacity:1;transform:translate(-50%,0);transition-duration:.65s}
+@media(prefers-reduced-motion:reduce){.mapTip,.mapTip.visible{transition:none;transform:translateX(-50%)}}
+#cityMenu button:hover{background:#dcece3}
+#cityMenu button[aria-pressed=true]{background:#245747;color:white}
+.atlas canvas{transform-origin:center;will-change:transform}
+.pins span{animation:placeName .16s ease-out}
+@keyframes placeName{from{opacity:0}}
+@media(min-width:761px){#travel{padding:0}}
+@media(prefers-reduced-motion:reduce){.pins span{animation:none}}
+@media (hover:hover) and (pointer:fine){
+ @supports selector(::-webkit-scrollbar){
+  #cityMenu:not([hidden]){scrollbar-width:auto;scrollbar-color:auto}
+  #cityMenu::-webkit-scrollbar{width:6px}
+  #cityMenu::-webkit-scrollbar-button{display:none;width:0;height:0}
+  #cityMenu::-webkit-scrollbar-track{background:transparent;margin-block:10px}
+  #cityMenu::-webkit-scrollbar-thumb{background:#35614a45;border-radius:6px}
+  #cityMenu::-webkit-scrollbar-thumb:hover{background:#35614a80}
+ }
+}
+
+/* Swap matching dots in one frame. Only the names fade with the article. */
+body:has(> .cityBook[open] > .cityRail) > nav{visibility:hidden}
+.cityBook > .cityRail{transition:none}
+.cityBook > .cityRail.leaving span{opacity:0;transform:translateX(-5px)}
+@starting-style{
+ .cityBook[open] > .cityRail span{opacity:0;transform:translateX(-5px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .live.reading .cityBook > .cityRail span{transition:none}
+}
+
+.atlas .districtLight{pointer-events:none;will-change:auto}
+.postcard:before{content:'';position:absolute;top:calc(100% + 7px);left:calc(var(--tip) - .5px);height:var(--leader,0);width:1px;transform-origin:50% 0;transform:rotate(var(--angle));background:#326d5999;pointer-events:none}
+.postcard.below:before{top:-7px}
+
+/* Keep keyboard focus from scrolling the map independently of its projection. */
+.atlas,.cityBody{overflow:clip}
+.cityBook .cityBody>div{overflow-x:hidden;touch-action:pan-y pinch-zoom}
+#cityMenu button:focus-visible{outline:1px solid currentColor;outline-offset:-3px}
+@media(max-height:560px) and (orientation:landscape){
+ .cityBook:not(.libraryBook) .cityBody{inset:46px max(13%,64px) 44px 24%}
+ .landscape{height:min(36vh,30vw)}
+}
+.cityClose:focus-visible,.scroll:focus-visible{outline:2px solid #467463;outline-offset:2px}
+.atlas .retryMap{top:auto;left:50%;bottom:12px;transform:translateX(-50%);padding:8px 16px;border:1px solid #35614a66;border-radius:20px;background:#f6faf5;font-size:14px;white-space:nowrap}

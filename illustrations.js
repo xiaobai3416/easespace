@@ -299,8 +299,8 @@ jayCover.onload=()=>{
  recordArt=null;
  if(index===5)draw(index)
 };
-jayCover.src='jay.webp';
 function vinyl(){
+ if(!jayCover.hasAttribute('src'))jayCover.src='jay.webp';
  if(!recordArt)recordArt=paintTile(420,420,210,210,()=>{
   oval(0,0,204,204,'#23232b','#171821',3);
   for(let r=76;r<201;r+=3){
@@ -370,7 +370,7 @@ const clocks=scenes.map(()=>0);
 let orbit=0,speed=1;
 let previous=-100,deadline=0,raf,interval=1000/60,slowFrames=0;
 function render(now){
- if(reduced.matches||document.hidden)return;
+ if(reduced.matches||document.hidden||readerOwner)return;
  // Keep the last painted canvas while the rail or a finger is moving.
  if(frame||swipe?.axis){
   reset();previous=now;deadline=now;
@@ -397,7 +397,7 @@ function init(){
 }
 function restart(){
  cancelAnimationFrame(raf);
- if(document.hidden||reduced.matches)return;
+ if(document.hidden||reduced.matches||readerOwner)return;
  interval=1000/60;slowFrames=0;previous=performance.now();deadline=previous;raf=requestAnimationFrame(render)
 }
 function syncScene(){
@@ -417,6 +417,7 @@ main.addEventListener('peek',({detail:i})=>{
  t=old;ax=oldX;ay=oldY;
 });
 main.addEventListener('routechange',syncScene);
+main.addEventListener('readerchange',restart);
 document.addEventListener('visibilitychange',restart);
 window.addEventListener('resize',init);
 reduced.addEventListener('change',()=>{reset();init();restart()})

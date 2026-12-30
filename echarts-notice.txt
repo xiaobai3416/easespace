@@ -1,0 +1,6 @@
+Apache ECharts (incubating)
+Copyright 2017-2020 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).
+Map geometry adapted from Apache ECharts 4.9.0 map/json/province. Boundaries extracted, merged, simplified and delta-encoded for Ease Space.

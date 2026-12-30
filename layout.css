@@ -1,4 +1,4 @@
-@font-face{font-family:"Ease SC";src:url("ease-sc.woff") format("woff");font-display:block;font-weight:100 900}
+@font-face{font-family:"Ease SC";src:url("ease-sc.woff2") format("woff2");font-display:swap;font-weight:100 900}
 html{font-synthesis:none;-webkit-text-size-adjust:none;text-size-adjust:none}
 *{box-sizing:border-box}
 :root{--ink:#153e2b;--serif:"Ease SC",serif;--edge:4vw}
@@ -413,3 +413,8 @@ article{touch-action:pan-y pinch-zoom;cursor:text}
 @media(prefers-reduced-motion:reduce){
  .live .track,.update-list>div,.update-list>div[inert]{transition:none}
 }
+
+/* Pause occluded layers without resetting their animation phase. */
+.in-detail .air i,.in-detail .air i::before,.in-detail .air i::after,
+.in-detail .air::before,.in-detail .air::after,#home[inert] #recent::before,
+#home.expanded #recent::before{animation-play-state:paused}
